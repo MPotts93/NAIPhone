@@ -24,6 +24,10 @@ Newest first. Backend, API, storage, repo and tooling changes that players don't
 - `syncLocationChat` sets `memberIds` to the contacts whose own provider snapshot has the player's `locationId` (no travel), plus the persona. It names the group after the place and writes "is here" / "left" system lines straight into the thread, since `insertSystemMessage` redraws. It runs in `renderChatWindow` for that chat, at the start of `generateChatReply`, and 1.5 s after `upsertLocationSnapshot` (`scheduleLocationChatSync`).
 - With nobody else there, a sent message gets no reply (`skipAI`) and a toast. The prompt gets an in-person line with the place.
 
+### Build
+- `tools/slim.js` step 4 shares repeated `style: {...}` literals. A whole object that holds only fixed values and repeats becomes `style:$a`. A run of side-by-side fixed-value properties that repeats becomes `...$b` in the same place, so key order stays the same. The shared objects go in one `const` line at the top of the body. Names are `$` + 1 or 2 characters, and the build stops if the source already uses one. Style objects kept in variables never change, because code writes into some of them. The build is 66,176 bytes smaller.
+- `tools/verify.js` drops that `const` line and expands each name back to its object or properties, so the token check still compares the full program.
+
 ### Home screen
 - The home body scrolls (`overflowY: auto`, `justifyContent: "safe center"`, 40 px top padding) instead of clipping.
 
