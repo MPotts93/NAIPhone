@@ -2,6 +2,15 @@
 
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
+## 9.1.6
+
+OUTFIT PHOTOS ON THEIR OWN. Needs bridge 8.4.21
+
+- New: an outfit photo no longer needs a character photo. In Precise Reference you can add an outfit photo to someone who has no reference photo at all. V5 only, as before: on V4.5 it is left out. The Precise Reference button's border shows it too (green when the outfit is on, red when it is off)
+- Change: removing the character photo keeps the outfit photo. Before, it deleted both
+- Change: the outfit follows its own "Dress them in this outfit on V5" checkbox. It now also goes when the character photo is switched off or has both Character and Style off. Before, those cases left the outfit out
+- Change: with Camera Focus on one character, a costume-only outfit is never picked as the focus while a character photo is available
+
 ## 9.1.5
 - New: Dressr! A closet manager for your characters: what each one owns and is wearing, saved outfits for different occasions, and try-on photos. Add it to the story as a second script (`apps/dressr/`).
 - New: Mapr! A location and travel app. Characters can have schedules (work, school, free time) and travel between places on the phone's clock, and each place can suggest what to wear there. Dressr can switch someone into a matching saved outfit when they arrive, and work and school uniforms become saved outfits in Dressr that characters change into when they arrive and out of when they leave. A uniform can list its pieces slot by slot (shirt, pants, shoes...) and can keep the clothes it does not replace, such as underwear (`apps/mapr/`).

@@ -2,6 +2,21 @@
 
 Newest first. Backend, API, storage, repo and tooling changes that players don't see. Player-facing changes go in [CHANGELOG.md](CHANGELOG.md) and the in-script `updateNote`.
 
+## 9.1.6
+
+### Outfit-only Precise Reference (bridge 8.4.21)
+- An outfit photo (`outfitImage`) no longer needs the character photo (`image`). New helpers `referenceEntryHasOutfit`, `referenceEntryOutfitApplies` (outfit checkbox on, photo present) and `outfitReferenceCacheSig`. The outfit no longer depends on the main reference's `enabled`, `character` or `style` flags.
+- `buildPreciseReferencePayload`: a character whose main reference does not apply, but whose outfit does, adds one entry with `base_caption: "costume"` (`secondaryStrength` 0, `strengthV5` = `outfitStrength`, `strength` = min(1, `outfitStrength`), `cacheSig` from `outfitReferenceCacheSig`). A character that has a main reference still gets only its main entry from the script. The bridge adds that character's outfit after it, as before.
+- Storage and sync: the Precise Reference modal keeps an entry while it has either photo (`persist`), and its delete button removes only the character photo when an outfit photo exists (upsert with `image: ""`). `serializeImageReferencesForBridgeSync` includes outfit-only entries, and `preciseReferenceButtonBorder` follows the outfit checkbox for them. Export and import (`normalizeReferenceForExport`) still leave outfit photos out, as before.
+- `applyCameraFocusToPayload`: when no focus id matches, it picks the first entry that is not `costume` before falling back to the first entry.
+- Bridge 8.4.21:
+  - `getRefSourceEntry` returns a stored entry that has `image` or `outfitImage`.
+  - `upsertRefSourceEntry`: an update with an empty `image` but a non-empty `outfitImage` stores an outfit-only entry (`image: ""`). An update with neither (the settings-only patch from `pushImageReferenceBridgeMetaPatch`) still keeps the stored photos. It no longer reuses prepared data for an empty `image`.
+  - `buildPreciseReferencePayloadFromIdb` and `overlayPreciseReferenceFlagsFromMem` add the same costume-only entry for an outfit-only character.
+  - `buildCharacterReferenceParams`: costume entries read the outfit photo (prepared under `<id>#outfit`) and exist on V5 only. On other models they are dropped from every parallel array, and if nothing is left no references are sent. The existing per-character outfit loop skips ids that already have a costume entry.
+- Needs bridge 8.4.21 for outfit-only entries. An older bridge ignores them. `REQUIRED_BRIDGE_VERSION` stays at 8.4.17.
+- Tested with scripted checks of the payload builder, Camera Focus cut, bridge sync and bridge reference building (V5 and 4.5, outfit-only, mixed shots, main photo removed, settings-only update). Not tested against NovelAI.
+
 ## 9.1.5
 
 ### Lorebook data (`<<<NAIPHONE_DATA>>>`)
