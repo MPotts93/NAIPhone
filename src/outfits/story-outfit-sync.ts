@@ -164,14 +164,19 @@ async function _scanNarrativeOutfitPassage(passage: string, priorText: string, s
 
     const roster = (await getCameraRoster()).slice(0, 40);
     const outfitLines: string[] = [];
+    const curWear: Record<string, string> = {};   // 9.1.12: for the you-got-their-clothes check below
     for (const c of relevant) {
         let cur = "";
         try {
             const eff = await resolveEffectiveOutfit(c.lorebookId, { appId: "core", allowIntimate: true, allowLiveQuery: false });
             if (eff.source === "provider") cur = eff.proseSummary || eff.v5Tags || "";
         } catch { }
+        curWear[c.lorebookId] = cur;
         outfitLines.push(`- ${c.displayName}: ${cur || "unknown (their usual clothes)"}`);
     }
+    if (scene && scene.contactId) curWear[scene.contactId] = [curWear[scene.contactId] || "", scene.wearing].filter(Boolean).join(", ");
+    let _meId = "";
+    try { _meId = (await getChatState()).currentPersonaId || ""; } catch { }
     const prompt = [
         source === "texting"
             ? "You track what characters are wearing. The NEW PASSAGE is a text-message chat; each line is \"Sender: message\", and I/me/my means that sender. Report only clothing changes that are happening now or just happened. Something a sender says they are doing right now or this very moment counts (\"taking it off now\", \"i'll take them off right now\"). Ignore later plans (\"gonna change later\"), other days, hypotheticals, what they would wear, and what someone in a photo or picture is wearing."
@@ -183,6 +188,9 @@ async function _scanNarrativeOutfitPassage(passage: string, priorText: string, s
         `[NEW PASSAGE]\n"""\n${passage}\n"""`,
         // 9.1.12: a help for the read. The line is often short or says the same clothes in other words.
         scene ? `SCENE NOTE after the NEW PASSAGE: ${contacts.find(c => c.lorebookId === scene.contactId)?.displayName || "the character"} is wearing: ${scene.wearing.slice(0, 400)}\nUse it only to understand a change that the NEW PASSAGE shows. It can be short or use other words, so a piece that it leaves out did not come off for that reason alone.` : "",
+        // 9.1.12: "you" in a reply is the person spoken to, and in roleplay the
+        // other character's clothes got put on the player.
+        "- Each change belongs to the person whose clothes they are. \"You\"/\"your\" in a line means the person being spoken to. Never give one character another character's clothes because they are both in the scene.",
         "Output rules:",
         "- If no one's clothing changes in the NEW PASSAGE, output exactly: NONE",
         "- Otherwise one line per changed character, exactly:",
@@ -218,6 +226,16 @@ async function _scanNarrativeOutfitPassage(passage: string, priorText: string, s
         if (!contact || !_nameInText(String(contact.displayName || "").toLowerCase(), name)) continue;
         const cid = contact.lorebookId;
         const op = (f.op || "").toLowerCase().replace(/[^a-z_]/g, "");
+        // 9.1.12: an outfit put on the player that is mostly someone else's in
+        // this scene is the extractor mixing them up. Skip it.
+        if (cid === _meId && (op === "patch" || op === "override" || op === "acquire")) {
+            const _tagsNow = String(f.tags || "");
+            const _theirs = Object.keys(curWear).find(id => id !== _meId && curWear[id] && outfitOverlapTags(_tagsNow, curWear[id]) >= 0.6);
+            if (_theirs) {
+                api.v1.log(`[NarrativeOutfit] skipped: ${op} for ${contact.displayName} matches ${relevant.find(c => c.lorebookId === _theirs)?.displayName || "someone else"}'s outfit`);
+                continue;
+            }
+        }
         const listOf = (s: string) => String(s || "").split(",").map(x => x.trim()).filter(x => !!x && !/^(?:none|n\/a|-)$/i.test(x));
         const tags = listOf(f.tags);
         const suppress = listOf(f.suppress);
@@ -280,6 +298,14 @@ async function _scanNarrativeOutfitPassage(passage: string, priorText: string, s
             _narrativeChangeNote = "";
         }
     }
+}
+
+// How much of outfit a is in outfit b (0-1), by tag.
+function outfitOverlapTags(a: string, b: string): number {
+    const tags = (s: string) => Array.from(new Set(String(s || "").toLowerCase().split(/[,;]/).map(t => t.trim()).filter(t => t.length > 1)));
+    const A = tags(a), B = tags(b);
+    if (!A.length || !B.length) return 0;
+    return A.filter(t => B.some(u => u === t || (t.length > 4 && (u.indexOf(t) !== -1 || t.indexOf(u) !== -1)))).length / Math.min(A.length, B.length);
 }
 
 function suppressWithout(suppressTags: string, nowOn: string[]): string {

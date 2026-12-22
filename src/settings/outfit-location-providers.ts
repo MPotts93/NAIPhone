@@ -89,7 +89,13 @@ async function openCurrentOutfitModal(refresh: () => void, showAll = false): Pro
     let ids: string[] = [];
     if (!showAll && here) ids = here.isGroup ? (here.memberIds || []).slice() : [here.lorebookId];
     if (!ids.length) ids = contacts.filter(c => _outfitSnapshotCache.has(c.lorebookId)).map(c => c.lorebookId);
-    ids = ids.filter(id => id !== state.currentPersonaId).slice(0, 12);
+    // 9.1.12: you are listed too. An outfit put on you by mistake (story sync,
+    // a snapshot) used to have nowhere to be seen or undone.
+    ids = ids.filter(id => id !== state.currentPersonaId);
+    if (here || _outfitSnapshotCache.has(state.currentPersonaId)) ids.push(state.currentPersonaId);
+    ids = ids.slice(0, 12);
+    const hereThread = here ? getThreadId(state.currentPersonaId, here.lorebookId, !!here.isGroup) : "";
+    const snapMemos = hereThread ? await getSnapMemos(hereThread) : [];
 
     const small = { fontSize: "0.78em", margin: "0", lineHeight: "1.4" } as any;
     const dim = { ...small, opacity: "0.65" };
@@ -112,7 +118,7 @@ async function openCurrentOutfitModal(refresh: () => void, showAll = false): Pro
     }
     for (const id of ids) {
         const c = state.contacts.find(x => x.lorebookId === id);
-        const name = String(c?.displayName || id);
+        const name = String(c?.displayName || (id === state.currentPersonaId ? await resolveDisplayName(id) : id));
         const stack = await getOutfitStack(id, { appId: app.appId, allowIntimate: app.allowIntimate, allowLiveQuery: false });
         const eff = stack.effective;
         const castOutfit = String((cast[name.toLowerCase()] || {} as CameraCastEntry).outfit || "").trim();
@@ -137,7 +143,7 @@ async function openCurrentOutfitModal(refresh: () => void, showAll = false): Pro
             fromText = dailyNow ? "today's daily outfit" : "no outfit app or change";
         }
         const block: UIPart[] = [
-            api.v1.ui.part.text({ text: name, style: { fontWeight: "600", fontSize: "0.9em", margin: "0" } }),
+            api.v1.ui.part.text({ text: name + (id === state.currentPersonaId ? " (you)" : ""), style: { fontWeight: "600", fontSize: "0.9em", margin: "0" } }),
             api.v1.ui.part.text({ text: `Wearing: ${nowText}`, style: small }),
             api.v1.ui.part.text({ text: `From: ${fromText}`, style: dim })
         ];
@@ -168,6 +174,23 @@ async function openCurrentOutfitModal(refresh: () => void, showAll = false): Pro
                             await clearNarrativeOutfit(id);
                             await reopen();
                         }
+                    })
+                ]
+            }));
+        }
+        // 9.1.12: what roleplay snapshots in this chat remember they wear. The
+        // next snapshot starts from it, whatever the sheet or scene card says.
+        const memo = snapMemos.filter(m => m.who === name && String(m.clothes || "").trim()).pop();
+        if (memo) {
+            block.push(api.v1.ui.part.box({
+                style: { margin: "4px 0 0", padding: "4px 6px", borderRadius: "4px", background: "rgba(250, 204, 21, 0.10)", border: "1px solid rgba(250, 204, 21, 0.35)" },
+                content: [
+                    api.v1.ui.part.text({ text: "\u{1F4F8} Snapshots in this chat remember", style: { ...small, fontWeight: "600" } }),
+                    api.v1.ui.part.text({ text: memo.clothes, style: small }),
+                    api.v1.ui.part.text({ text: "The next snapshot starts from this, whatever their sheet or the scene card says.", style: dim }),
+                    api.v1.ui.part.button({
+                        text: "Forget it", style: { padding: "3px 6px", fontSize: "0.75em", margin: "4px 0 0" },
+                        callback: async () => { await forgetSnapMemoClothes(hereThread, name); api.v1.ui.toast(`Snapshots in this chat forgot what ${name} wore.`, { type: "info" }); await reopen(); }
                     })
                 ]
             }));
@@ -288,6 +311,12 @@ async function openHookAOutfitSettingsModal(refresh: () => void): Promise<void> 
         api.v1.ui.part.text({
             text: "Off: the wardrobe app (e.g. Dressr) decides what its characters wear; story and chat changes are sent to it as removals. On: what the story says wins until you change the outfit in the wardrobe app.",
             style: { fontSize: "0.74em", opacity: "0.65", margin: "0 0 4px", lineHeight: "1.35" }
+        }),
+        // 9.1.12: straight to who wears what, without the top-bar button.
+        api.v1.ui.part.button({
+            text: "\u{1F455} Current outfits: who wears what, and why",
+            style: { width: "100%", margin: "2px 0 4px" },
+            callback: async () => { await openCurrentOutfitModal(refresh); }
         }),
         api.v1.ui.part.checkboxInput({
             label: "\u{1F455} Outfit button in the phone's top bar",
