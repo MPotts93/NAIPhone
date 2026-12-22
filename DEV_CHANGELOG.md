@@ -4,6 +4,12 @@ Newest first. Backend, API, storage, repo and tooling changes that players don't
 
 ## 9.1.12
 
+### Outfits: the other character's clothes on you
+- Report: in a two-person roleplay, the character's outfit showed on photos of the player and stayed after sheet and scene-card edits.
+- Snapshots (`src/roleplay/snapshot.ts`) keep `snapshot_memo` per chat, and the next snapshot starts from it ("SAME"). For a photo of you, the scene card's `wearing` is the character's, and the model could copy it into your memo, which nothing showed and only End scene cleared. Now a memo or a new CLOTHES line that is mostly the character's (`outfitOverlapTags` ≥ 0.6) is dropped and not saved, and the prompt names the character's clothes as theirs.
+- The story outfit reader (`src/outfits/story-outfit-sync.ts`) skips a patch, override or acquire for you that is mostly someone else's current outfit in the scene, and its prompt says "you" is the person spoken to and clothes are never swapped between people in the scene.
+- `openCurrentOutfitModal` lists you too (it left the player out, so a narrative layer on you could not be seen or undone) and shows what snapshots in this chat remember, with Forget (`forgetSnapMemoClothes`). Clothing providers has a button straight to it.
+
 ### Voice calls
 - The design is in `docs/voice-calls-spec.md`. Phases 1 and 2 are done. The code is in `src/messenger/calls.ts`.
 - The call state is not stored by itself. `readCall` reads it from the chat: a start line and an end line (`ChatMessage.call`), and `callId` on each spoken message. So Undo, Redo and Rewind need no extra code.

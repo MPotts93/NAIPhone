@@ -3,6 +3,8 @@
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
 ## 9.1.12
+- Fixed: In a roleplay, the other character's outfit could end up on you in photos and stay there whatever you changed. Snapshots remembered it as your outfit, and the story outfit reader could put it on you. Both now check for this, and "Current outfits" shows you too, with what snapshots remember and a "Forget it" button.
+- New: Settings › Apps › Clothing providers › 👕 Current outfits, without turning on the top-bar button.
 - New: Messenger › 📞 voice calls. In a private chat, tap the phone button at the top to call the character. They can answer, decline or not pick up. On a call, both of you speak: the replies are spoken words, not texts, and the character hears you but does not see you. Tap Hang up to end the call. The character can hang up too. You read the call as text, so it needs no sound.
 - New: Messenger › 📞 a call ends by itself when the two of you meet, when you skip time, when you end the scene, or when you switch to another persona. Undo, Redo, Swipe and Rewind work on calls too.
 - New: Vibes › voice calls. A loud toy can be heard on a call, and a quiet one cannot (Vibes 1.4.0, needs NAIPhone 9.1.12 or newer for calls).

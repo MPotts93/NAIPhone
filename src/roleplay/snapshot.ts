@@ -112,6 +112,16 @@ async function getSnapMemos(threadId: string): Promise<SnapMemo[]> {
     return Array.isArray(list) ? list : [];
 }
 
+// 9.1.12: forget what snapshots in one chat remember someone wore (who = their
+// name; "" = everyone). Shown in "What they're wearing" (settings/outfit-location-providers.ts).
+async function forgetSnapMemoClothes(threadId: string, who: string): Promise<void> {
+    const c = await getAppCache();
+    const all = (c as any).snapshot_memo;
+    if (!all || !Array.isArray(all[threadId])) return;
+    all[threadId] = all[threadId].map((x: SnapMemo) => !who || x.who === who ? { ...x, clothes: "" } : x);
+    (c as any).snapshot_memo = all;
+    await saveAppCache(c);
+}
 async function saveSnapMemo(threadId: string, memo: SnapMemo): Promise<void> {
     const c = await getAppCache();
     const all = ((c as any).snapshot_memo && typeof (c as any).snapshot_memo === "object") ? (c as any).snapshot_memo : {};
@@ -161,6 +171,14 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
         const _sceneNow = await getSceneCard(_tid);
         const _atIdx = _atMsg ? _hist.indexOf(_atMsg) : _hist.length - 1;
         const _cardApplies = sceneCardHasContent(_sceneNow) && _atIdx >= _hist.length - 6;
+        // 9.1.12: when the photo is of you, the scene card's "wearing" is the
+        // character's, not yours. A remembered outfit that is mostly theirs was
+        // copied by mistake: drop it rather than carry it forward.
+        const _otherWearing = subject.lorebookId !== contactId ? _sceneNow.wearing.trim() : "";
+        if (_otherWearing && _memo?.clothes && outfitOverlapTags(_memo.clothes, _otherWearing) >= 0.6) {
+            api.v1.log(`[Snapshot] dropped remembered clothes for ${subjectName}: they match ${contact.displayName}'s (${_memo.clothes})`);
+            _memo = { ..._memo, clothes: "" };
+        }
         if (_cardApplies) {
             const _cw = subject.lorebookId === contactId ? _sceneNow.wearing.trim() : "";
             _memo = { ts: _atTs, who: subjectName,
@@ -217,6 +235,8 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
             _baseClothes ? `${subjectName} is wearing: ${_baseClothes}. This stays the same unless the story says something came off, was changed or got ruined.`
                 : _style ? `${subjectName} has no fixed outfit yet. Their usual style: ${_style}. Pick one outfit in that style (with colours) unless the story says what they wear.` : "",
             _looks ? `${subjectName}'s looks: ${_looks}.` : "",
+            // 9.1.12: name the other person's clothes so they are not given to the subject.
+            _otherWearing ? `${contact.displayName} (not in this photo) is wearing: ${_otherWearing}. Those are ${contact.displayName}'s clothes, not ${subjectName}'s; never put them on ${subjectName}.` : "",
         ].filter(Boolean).join("\n");
         const _useSentence = await getSnapshotSentence();
         const povRule = `[ SNAPSHOT TASK. Describe a point-of-view photo through ${viewerName}'s eyes, ${_moment ? "at the moment marked ▶ below (NOT the latest message; lines marked 'later' have not happened yet)" : "right now in this scene"}. Only ${subjectName} is in the photo; ${viewerName} is the camera.\n`
@@ -301,7 +321,13 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
         // moment, not an outfit: then only the place is carried forward.
         try {
             const _undressed = UNDRESSED_WORDS.some(w => new RegExp(`\\b${w}\\b`, "i").test(_clothesUsed)) || /\bremoved\b|\boff\b/i.test(_clothesUsed);
-            await saveSnapMemo(_tid, { ts: _atTs, who: subjectName, place: _placeUsed || _memo?.place || "", clothes: _undressed ? (_memo?.clothes || _castWear || "") : (_clothesUsed || _baseClothes) });
+            let _keepClothes = _undressed ? (_memo?.clothes || _castWear || "") : (_clothesUsed || _baseClothes);
+            // 9.1.12: never remember the other person's outfit as the subject's.
+            if (_otherWearing && _keepClothes && outfitOverlapTags(_keepClothes, _otherWearing) >= 0.6) {
+                api.v1.log(`[Snapshot] not remembering ${subjectName}'s clothes: they match ${contact.displayName}'s`);
+                _keepClothes = "";
+            }
+            await saveSnapMemo(_tid, { ts: _atTs, who: subjectName, place: _placeUsed || _memo?.place || "", clothes: _keepClothes });
         } catch {}
         // Make sure nobody else is in it, whatever the model wrote.
         prompt = soloImagePrompt(prompt, subject, [viewerName]);
