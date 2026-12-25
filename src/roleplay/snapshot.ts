@@ -150,8 +150,13 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
     const meId = state.currentPersonaId;
     const meC = state.contacts.find(c => c.lorebookId === meId);
     const meName = meC?.displayName || await resolveDisplayName(meId);
-    const viewerName = pov === "me" ? meName : contact.displayName;
-    const subject: ChatContact = pov === "me" ? contact : (meC || { lorebookId: meId, displayName: meName } as ChatContact);
+    let viewerName = pov === "me" ? meName : contact.displayName;
+    let subject: ChatContact = pov === "me" ? contact : (meC || { lorebookId: meId, displayName: meName } as ChatContact);
+    // 9.1.13: the chat's photo focus (👥 / 👤 in the header) decides who the
+    // snapshot shows, over the point-of-view setting.
+    const _pfc = photoFocusContact(state, contact, contact);
+    if (_pfc && _pfc.lorebookId === meId) { subject = meC || { lorebookId: meId, displayName: meName } as ChatContact; viewerName = contact.displayName; }
+    else if (_pfc && _pfc.lorebookId === contactId) { subject = contact; viewerName = meName; }
     const subjectName = subject.displayName;
     isGeneratingSceneShot = true;
     await renderChatWindow(contactId, false);
