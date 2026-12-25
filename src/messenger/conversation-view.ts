@@ -2410,7 +2410,23 @@ async function getConversationView(contactId: string, isTyping: boolean): Promis
     });
     // 9.1.12: the width fits the 32px buttons and the 6px gaps. "flex-start" is necessary: the
     // badge has a negative margin, and the default layout then moves the bookmark past the edge.
-    const _photoBtns: UIPart[] = _openCall ? [] : [_photoBtn];
+    // 9.1.13: who photos here show, one tap to change (images/photo-focus.ts).
+    const _pfChoices = contactId === LOCATION_CHAT_ID ? [] : await photoFocusChoices(contactId);
+    const _pfNow = photoFocusOf(contact);
+    const _pfIdx = Math.max(0, _pfChoices.findIndex(o => o.value === _pfNow));
+    const _pfLabel = _pfChoices[_pfIdx]?.label || "Anyone";
+    const _pfShort = !_pfNow ? "\u{1F465}" : "\u{1F464}" + (_pfLabel.replace(/^Just\s+/, "").replace(/\s*\(you\)$/, "").trim().charAt(0).toUpperCase() || "");
+    const _focusBtn: UIPart | null = _pfChoices.length ? api.v1.ui.part.button({
+        text: _pfShort,
+        style: { ...gridBtnStyle, fontSize: "11px", padding: "0", whiteSpace: "nowrap", color: _pfNow ? "#38bdf8" : "inherit" },
+        callback: async () => {
+            const next = _pfChoices[(_pfIdx + 1) % _pfChoices.length];
+            await setPhotoFocus(contactId, next.value);
+            api.v1.ui.toast(`Photos: ${next.label.replace(/^Just /, "just ").replace(/^Anyone/, "anyone")}`, { type: "info" });
+            await renderChatWindow(contactId, isTyping);
+        }
+    }) : null;
+    const _photoBtns: UIPart[] = _openCall ? [] : [_photoBtn, ...(_focusBtn ? [_focusBtn] : [])];
     const _quickW = 32 + 38 * (_photoBtns.length + _sceneBtn.length + _callBtn.length);
     const rightGrid = api.v1.ui.part.row({
         style: { position: "relative", alignItems: "center", justifyContent: "flex-start", flexShrink: 0, width: `${_quickW}px`, minWidth: `${_quickW}px`, margin: "0", gap: "6px" },

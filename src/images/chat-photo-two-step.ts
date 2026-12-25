@@ -150,8 +150,10 @@ async function writePhotoTags(ask: string, senderId: string, msgText: string, co
         }
         // 9.1.12: "just them" is for photos taken now. An old photo can show other people.
         const _focusName = _focusC ? (nameOf(_focusC.lorebookId) || await resolveDisplayName(_focusC.lorebookId)) : "";
+        // 9.1.13: the model kept describing whoever the photo line named, and that
+        // block was then thrown away, leaving a blank one. Say who to describe.
         const solo = _focusName
-            ? `\n- The photo shows only ${_focusName}: nobody else in the frame${_focusName !== sender ? ` (${sender} took it)` : ""}.` : "";
+            ? `\n- The photo shows only ${_focusName}: nobody else in the frame${_focusName !== sender ? ` (${sender} took it)` : ""}. Write exactly one \u27ec\u27ed block, for \u27e8${_focusName}\u27e9, with ${_focusName}'s own looks and clothes. If the photo line is about someone else, the photo shows ${_focusName} in that moment instead.` : "";
         const instruction = [
             rules,
             "",
