@@ -226,7 +226,7 @@ async function replyNotesFor(o: ReplyNotesInput): Promise<ReplyNotesResult> {
                 const _pf = photoFocusContact(_pfSt, _pfChat, _w);
                 if (_pf) {
                     const _pn = _pf.lorebookId === _w.lorebookId ? String(_w.displayName) : await resolveDisplayName(_pf.lorebookId);
-                    const _shot = _pn === _w.displayName ? `${_pn} (selfie or solo)` : `${_pn}, nobody else`;
+                    const _shot = _pn === _w.displayName ? `${_pn} (selfie or solo)` : `${_pn}, nobody else: describe ${_pn}, never ${_w.displayName}`;
                     _push(_styleParts, o.ctx.photoStep
                         ? `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} takes now shows only ${_shot}. An OLD PHOTO can show other people.`
                         : `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} sends shows only ${_shot}.`);
