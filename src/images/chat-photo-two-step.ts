@@ -71,6 +71,9 @@ async function writePhotoTags(ask: string, senderId: string, msgText: string, co
             if (named) people.push(c.lorebookId);
         }
         if (/\b(?:us|we|both|together)\b/i.test(ask) && !people.includes(st.currentPersonaId)) people.push(st.currentPersonaId);
+        // 9.1.13: the chat's photo focus. That person comes first, so their lorebook goes in.
+        const _focusC = !old ? photoFocusContact(st, contact, st.contacts.find(x => x.lorebookId === senderId) || null) : null;
+        if (_focusC) { const i = people.indexOf(_focusC.lorebookId); if (i !== -1) people.splice(i, 1); people.unshift(_focusC.lorebookId); }
         const lore: string[] = [];
         for (const id of people.slice(0, old ? 4 : 3)) {
             const nm = nameOf(id) || await resolveDisplayName(id);
@@ -146,8 +149,9 @@ async function writePhotoTags(ask: string, senderId: string, msgText: string, co
             }) || "").replace(/\n{3,}/g, "\n\n").trim();
         }
         // 9.1.12: "just them" is for photos taken now. An old photo can show other people.
-        const solo = !old && contact && !contact.isGroup && contact.soloPhotos === true && senderId === contactId
-            ? `\n- The photo shows only ${sender}: nobody else in the frame.` : "";
+        const _focusName = _focusC ? (nameOf(_focusC.lorebookId) || await resolveDisplayName(_focusC.lorebookId)) : "";
+        const solo = _focusName
+            ? `\n- The photo shows only ${_focusName}: nobody else in the frame${_focusName !== sender ? ` (${sender} took it)` : ""}.` : "";
         const instruction = [
             rules,
             "",

@@ -125,13 +125,24 @@ async function upsertImgRequest(
     let _castAll: Record<string, CameraCastEntry> = {};
     try { if (isNewFormat && (msgId.startsWith("cam_") || await getCastEverywhere())) _castAll = await getCameraCast(); } catch {}
     if (Object.keys(_castAll).length) promptForParse = applyCameraCast(promptForParse, _castAll);   // applying twice changes nothing
-    // 8.54.0: a character set to "just them" only ever sends photos of themselves.
-    if (isNewFormat && senderContact && senderContact.soloPhotos === true && !msgId.startsWith("cam_") && !_oldPhoto
-        && (!options?.sourceApp || options.sourceApp === "messenger")) {
+    // 8.54.0 / 9.1.13: the chat's photo focus (images/photo-focus.ts): only the
+    // sender, or only one chosen person, is in the photo.
+    if (isNewFormat && !msgId.startsWith("cam_") && !_oldPhoto && (!options?.sourceApp || options.sourceApp === "messenger")) {
         const _soloSt = await getChatState();
-        const _soloAvoid = _soloSt.contacts.filter(c => !c.isGroup && c.lorebookId !== senderContact.lorebookId && !isDeletedContact(_soloSt, c.lorebookId)).map(c => c.displayName).filter(Boolean);
-        promptForParse = soloImagePrompt(promptForParse, senderContact, _soloAvoid);
-        _globalNegative = [_globalNegative, SOLO_NEGATIVE].filter(x => String(x || "").trim()).join(", ");
+        const _chat = _soloSt.contacts.find(c => c.lorebookId === (options?.chatContactId || "")) || (senderContact && !senderContact.isGroup ? senderContact : null);
+        let _focus = photoFocusContact(_soloSt, _chat, senderContact || null);
+        if (_focus && _focus.lorebookId === _soloSt.currentPersonaId) {
+            const _me = _soloSt.contacts.find(c => c.lorebookId === _focus!.lorebookId);
+            _focus = _me || { ..._focus, displayName: await resolveDisplayName(_focus.lorebookId) } as ChatContact;
+        }
+        if (_focus) {
+            const _focusId = _focus.lorebookId;
+            const _meName = await resolveDisplayName(_soloSt.currentPersonaId);
+            const _soloAvoid = _soloSt.contacts.filter(c => !c.isGroup && c.lorebookId !== _focusId && !isDeletedContact(_soloSt, c.lorebookId)).map(c => c.displayName).filter(Boolean);
+            if (_focusId !== _soloSt.currentPersonaId && _meName) _soloAvoid.push(_meName);
+            promptForParse = soloImagePrompt(promptForParse, _focus, _soloAvoid);
+            _globalNegative = [_globalNegative, SOLO_NEGATIVE].filter(x => String(x || "").trim()).join(", ");
+        }
     }
 
     const _refStore = await getImageReferencesStore();

@@ -363,6 +363,11 @@ async function openContactContextMenuModal(contactId: string, isTyping = false):
                             await openStoryHubModal(contact);
                         }),
                         _tcRow("\u{1F50D}", "Under the hood", "time stamps, view the full context", _tcGo("hood")),
+                        // 9.1.13: who the camera focuses on in this chat.
+                        ...(contactId === LOCATION_CHAT_ID ? [] : [_tcRow("\u{1F4F7}", "Photos show", await photoFocusLabel(contactId), async () => {
+                            try { thoughtModalHandle?.close(); } catch {}
+                            await openPhotoFocusPicker(contactId);
+                        })]),
                         // 9.1.10: end the conversation (messenger/leaving.ts).
                         ...(contact.isGroup || contactId === LOCATION_CHAT_ID ? [] : [_tcRow("\u{1F6AA}", "End the conversation", "you leave the chat; pick it up later after a time skip", async () => {
                             try { thoughtModalHandle?.close(); } catch {}
@@ -739,19 +744,15 @@ async function openContactContextMenuModal(contactId: string, isTyping = false):
                             api.v1.ui.part.row({
                                 style: { gap: "6px", width: "100%", margin: "0 0 6px" },
                                 content: [
-                                    ...(contact.isGroup ? [] : [api.v1.ui.part.button({
-                                        text: contact.soloPhotos ? "Photos: just them" : "Photos: anyone",
+                                    // 9.1.13: who photos in this chat show (images/photo-focus.ts).
+                                    api.v1.ui.part.button({
+                                        text: `Photos: ${(await photoFocusLabel(contact.lorebookId)).replace(/^Just /, "just ").replace(/^Anyone/, "anyone")}`,
                                         style: { ..._cmHalfBtnStyle, flex: "1", fontSize: "0.78em" },
                                         callback: async () => {
-                                            const st = await getChatState();
-                                            const c = st.contacts.find(x => x.lorebookId === contact.lorebookId);
-                                            if (!c) return;
-                                            c.soloPhotos = !c.soloPhotos;
-                                            await saveChatState(st);
                                             if (thoughtModalHandle) thoughtModalHandle.close();
-                                            api.v1.ui.toast(c.soloPhotos ? `${c.displayName} now only sends photos of themselves.` : `${c.displayName} can send photos with other people again.`, { type: "info" });
+                                            await openPhotoFocusPicker(contact.lorebookId);
                                         }
-                                    })]),
+                                    }),
                                     ...(contact.isGroup ? [] : [api.v1.ui.part.button({
                                         text: "Texting rules\u2026",
                                         style: { ..._cmHalfBtnStyle, flex: "1", fontSize: "0.78em" },

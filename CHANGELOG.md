@@ -2,6 +2,9 @@
 
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
+## 9.1.13
+- New: Choose who photos in a chat show: anyone, just them, just you, or (in a group) just one member or whoever sends it. Chat menu › 📷 Photos show, or on the character page. "Photos: just them" from before carries over.
+
 ## 9.1.12
 - Change: Phone & add-on apps › opening the phone and switching between add-on apps is much faster. Messages now route directly between apps instead of going out to every app at once, and lorebook reads are cached across apps.
 - New: Settings › Debug info › the debug log now lists the active add-on app routing table (subscriptions, service routes and message counts).
