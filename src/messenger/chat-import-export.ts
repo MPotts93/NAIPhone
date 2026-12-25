@@ -76,7 +76,7 @@ async function exportChat(contactId: string) {
                 banTags:          c.banTags || ""
             };
             // 9.1.11: the settings that were missing in the file (JSON leaves the unset ones out).
-            for (const k of ["forceTags", "textingStyle", "textRules", "soloPhotos", "narrateActions", "styleOverride",
+            for (const k of ["forceTags", "textingStyle", "textRules", "soloPhotos", "photoFocus", "narrateActions", "styleOverride",
                 "lorebookAwareness", "chatsAwareness", "contextVisible", "avatarDecryption", "isEavesdrop"]) base[k] = (c as any)[k];
             base.localContext = getContactLocalContext(c) || undefined;
             base.strengthenLocalContext = getContactStrengthenLocalContext(c) || undefined;

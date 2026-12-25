@@ -78,7 +78,9 @@ type ChatContact = {
     imageNegativeTags?: string;
     textingStyle?: number;   // 0-4; -1 or absent = use the app-wide default
     textRules?: TextRules;   // 8.53.0: hard texting rules, enforced after generation
-    soloPhotos?: boolean;    // 8.54.0: photos they send show only them (no one to blend with)
+    soloPhotos?: boolean;
+    // 9.1.13: who photos in this chat show (photo-focus.ts): "" anyone, "sender", or a lorebook id. Takes over from soloPhotos.
+    photoFocus?: string;    // 8.54.0: photos they send show only them (no one to blend with)
     narrateActions?: boolean; // 8.56.0: in-person actions come out as narration blurbs
     // Supersedes the global Style Prompt for this contact's images. V5 weights
     // artist styles differently from 4.5, so a style that reads correctly on one

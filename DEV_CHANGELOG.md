@@ -2,6 +2,13 @@
 
 Newest first. Backend, API, storage, repo and tooling changes that players don't see. Player-facing changes go in [CHANGELOG.md](CHANGELOG.md) and the in-script `updateNote`.
 
+## 9.1.13
+
+### Photo focus per chat
+- `ChatContact.photoFocus` on the chat's contact: "" anyone, "sender", or a lorebook id (a member or you). `src/images/photo-focus.ts`: `photoFocusOf` (an unset value with `soloPhotos: true` counts as "sender"), `photoFocusContact`, `photoFocusChoices`, `setPhotoFocus` (also keeps `soloPhotos` in step for older readers), `openPhotoFocusPicker`.
+- Used in `upsertImgRequest` (`soloImagePrompt` with the focus person; others, you included when it isn't you, are avoided), in `writePhotoTags` (the focus person's lorebook first, "shows only X (sender took it)"), and in the reply-notes photo rule. Messenger photos taken now only: old photos and `cam_` keep their own people.
+- Chat menu row 📷 Photos show; the group Texting page and the character page open the same picker. Saved in chat exports and lorebook data.
+
 ## 9.1.12
 
 ### GitHub Pages 18+ toggle and release zips
