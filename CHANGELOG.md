@@ -2,6 +2,9 @@
 
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
+## Streamr 1.46.0
+- New: Streamr › Settings › Broadcast & Community Rules › Composure changes and Arousal changes. Choose Normal (as before), Slow (half), Very slow (a quarter) or Off. Off leaves the value out of the stream. You can still set a value by hand under 🌡️ Mood. Arousal changes shows only with adult content on.
+
 ## 9.1.12
 - Change: Phone & add-on apps › opening the phone and switching between add-on apps is much faster. Messages now route directly between apps instead of going out to every app at once, and lorebook reads are cached across apps.
 - New: Settings › Debug info › the debug log now lists the active add-on app routing table (subscriptions, service routes and message counts).
