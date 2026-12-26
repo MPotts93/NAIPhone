@@ -67,6 +67,7 @@ external-apps/incoming-messages.ts
 images/sizes-brackets-import-meta.ts
 images/props.ts
 images/request-create-update.ts
+images/photo-focus.ts
 images/precise-reference-store.ts
 bridge/version-reference-sync.ts
 images/precise-reference-import-modal.ts
