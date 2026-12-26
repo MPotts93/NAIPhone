@@ -219,10 +219,18 @@ async function replyNotesFor(o: ReplyNotesInput): Promise<ReplyNotesResult> {
             } else if (!replyAsPersona) {
                 _push(_narrationParts, `Lines marked Narration describe what happens in the story. Do not write such lines yourself: reply only ${_inPersonTx ? `with ${_w.displayName}'s own words` : `as ${_w.displayName}'s own messages`}.`);
             }
-            if (_w.soloPhotos === true && !replyAsPersona && o.ctx.images) {
-                _push(_styleParts, o.ctx.photoStep
-                    ? `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} takes now shows only ${_w.displayName} (selfie or solo). An OLD PHOTO can show other people.`
-                    : `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} sends shows only ${_w.displayName} (selfie or solo).`);
+            // 9.1.13: the chat's photo focus (images/photo-focus.ts).
+            if (!replyAsPersona && o.ctx.images) {
+                const _pfSt = await getChatState();
+                const _pfChat = _pfSt.contacts.find(c => c.lorebookId === contactId) || _w;
+                const _pf = photoFocusContact(_pfSt, _pfChat, _w);
+                if (_pf) {
+                    const _pn = _pf.lorebookId === _w.lorebookId ? String(_w.displayName) : await resolveDisplayName(_pf.lorebookId);
+                    const _shot = _pn === _w.displayName ? `${_pn} (selfie or solo)` : `${_pn}, nobody else: describe ${_pn}, never ${_w.displayName}`;
+                    _push(_styleParts, o.ctx.photoStep
+                        ? `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} takes now shows only ${_shot}. An OLD PHOTO can show other people.`
+                        : `- **Photos (${_w.displayName}):** Any photo ${_w.displayName} sends shows only ${_shot}.`);
+                }
             }
             if (_inPersonTx || _actOnly) continue;
             const _r = effectiveTextRules(_w, await loreTextFor(_w.lorebookId));

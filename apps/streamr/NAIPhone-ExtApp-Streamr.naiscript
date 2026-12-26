@@ -4,7 +4,7 @@ id: naiphone-ext-streamr
 name: NAIPhone External App - Streamr (Livestreaming)
 createdAt: 1797050000000
 updatedAt: 1798038000000
-version: 1.45.1
+version: 1.46.0
 author: Shizuku / Custom Addon
 description: Standalone livestreaming app (now with Location streams planned from where the character is) for NAIPhone v9.3.0+ (naiphone-ext v1.3). Watch characters broadcast live with generated webcam/stream frames, an active live chat mixing random internet viewers and known contacts, player comments and tiered Clickr Superchats that steer the streamer, Crowdfunded Tip Goals, Live Chat Polls, Co-Stream Guests, 1-Step Beat Rewind, Persistent Channel Memory, full Hex app targeting with live on-camera Hex triggers, and automatic memory purging of old livestream images whenever a new frame is generated.
 memoryLimit: 12
@@ -577,7 +577,7 @@ class NAIPhoneExternalAppClient {
 const extClient = new NAIPhoneExternalAppClient({
   appId: "streamr",
   // 1.40.0: Keep this equal to the header version. It stayed at 1.31.0 from 1.31.0 to 1.39.0.
-  version: "1.45.1",
+  version: "1.46.0",
   label: "Streamr",
   emoji: "📺",
   homePartId: "chat-sim-home-app-icon-ext-streamr",
@@ -1661,6 +1661,11 @@ function determineInitialCameraRig(category: StreamCategoryKey): {
 
 // 1.32.0: the "Steady camera: fixed camera spot" switch (StreamrSettings.definiteCameraTags), set on each load.
 let _definiteCameraTags = true;
+// 1.46.0: The two mood rate settings, for the mood code, which has no state of its own. Set on each state load.
+type MoodRate = "normal" | "slow" | "very_slow" | "off";
+const MOOD_RATE_FACTORS: Record<MoodRate, number> = { normal: 1, slow: 0.5, very_slow: 0.25, off: 0 };
+let _composureRate: MoodRate = "normal";
+let _arousalRate: MoodRate = "normal";
 
 // 1.32.0: The camera tags with one spot for the camera and one shot size. The old tags offered a choice, such as
 // "table or stand", and the image model read the choice in a new way for each image. No place word ("bedroom")
@@ -3011,6 +3016,9 @@ type StreamrSettings = {
   streamerTextSize: number;
   defaultAspect: StreamAspect;
   defaultSpiciness: number;
+  // 1.46.0: How fast a stream changes composure and arousal (see MOOD_RATE_FACTORS). "off" leaves the value out.
+  composureRate: MoodRate;
+  arousalRate: MoodRate;
   // 1.9.0: When true, the option that the player votes for always gets the most votes.
   rigPlayerPollVote: boolean;
   // 1.9.4: When true, only the player ends a stream. When false (the default), the streamer can sign off and
@@ -4641,6 +4649,8 @@ async function loadStreamrState(): Promise<StreamrStorageData> {
     chatTextSize: normalizeChatTextPx(rawSettings.chatTextSize),
     defaultAspect: (rawSettings.defaultAspect === "V" || rawSettings.defaultAspect === "S") ? rawSettings.defaultAspect : "H",
     defaultSpiciness: typeof rawSettings.defaultSpiciness === "number" ? Math.max(1, Math.min(5, Math.round(rawSettings.defaultSpiciness))) : 1,
+    composureRate: normalizeMoodRate(rawSettings.composureRate),
+    arousalRate: normalizeMoodRate(rawSettings.arousalRate),
     rigPlayerPollVote: rawSettings.rigPlayerPollVote === true,
     playerEndsStream: rawSettings.playerEndsStream === true,
     useLorebookTags: rawSettings.useLorebookTags !== false,
@@ -4654,6 +4664,8 @@ async function loadStreamrState(): Promise<StreamrStorageData> {
   };
   // 1.32.0: buildCameraViewTags reads this switch, and it has no state of its own.
   _definiteCameraTags = settings.definiteCameraTags;
+  _composureRate = settings.composureRate;
+  _arousalRate = settings.arousalRate;
 
   let activeStream: ActiveStreamSession | null = null;
   if (raw && raw.activeStream && typeof raw.activeStream === "object" && raw.activeStream.streamerId) {
@@ -10600,6 +10612,8 @@ type StreamrSettingsDrafts = {
   defAspect: StreamAspect;
   defSpice: number;
   rigPoll: boolean;
+  composureRate: MoodRate;
+  arousalRate: MoodRate;
   playerEnds: boolean;
   useTags: boolean;
   loreCap: number;
@@ -10647,6 +10661,8 @@ async function openStreamrSettingsModal(drafts?: StreamrSettingsDrafts): Promise
   let defAspect: StreamAspect = drafts ? drafts.defAspect : state.settings.defaultAspect;
   let defSpice = drafts ? drafts.defSpice : state.settings.defaultSpiciness;
   let rigPoll = drafts ? drafts.rigPoll : state.settings.rigPlayerPollVote;
+  let composureRate: MoodRate = drafts ? drafts.composureRate : state.settings.composureRate;
+  let arousalRate: MoodRate = drafts ? drafts.arousalRate : state.settings.arousalRate;
   let playerEnds = drafts ? drafts.playerEnds : state.settings.playerEndsStream;
   let useTags = drafts ? drafts.useTags : state.settings.useLorebookTags;
   let loreCap = drafts ? drafts.loreCap : state.settings.loreTokenCap;
@@ -10672,7 +10688,7 @@ async function openStreamrSettingsModal(drafts?: StreamrSettingsDrafts): Promise
     ...(_cfgOpenGroup === gid ? [vui.part.column({ style: { width: "100%", padding: "2px 4px 6px", gap: "0", margin: "0" }, content })] : [])
   ];
   const currentDrafts = (): StreamrSettingsDrafts => ({
-    handle: handleDraft, cameoRate, injectCtx, bgLive, showImgPromptBtn, enforceOutfit, steadySeed, lockPlace, definiteCam, hideGear, syncCloset, syncLoc, autoReact, chanLore, encRate, encGroups, encEvents, chatHeight, newestTop, spiceColor, ovMode, ovCorner, textSize, ovWidth, ovHeight, ovLong, chatSize, defAspect, defSpice, rigPoll, playerEnds, useTags, loreCap, readData, tagSync, liveSync
+    handle: handleDraft, cameoRate, injectCtx, bgLive, showImgPromptBtn, enforceOutfit, steadySeed, lockPlace, definiteCam, hideGear, syncCloset, syncLoc, autoReact, chanLore, encRate, encGroups, encEvents, chatHeight, newestTop, spiceColor, ovMode, ovCorner, textSize, ovWidth, ovHeight, ovLong, chatSize, defAspect, defSpice, composureRate, arousalRate, rigPoll, playerEnds, useTags, loreCap, readData, tagSync, liveSync
   });
 
   modalHandle = await extNavModalOpen({
@@ -10924,6 +10940,41 @@ async function openStreamrSettingsModal(drafts?: StreamrSettingsDrafts): Promise
               }),
       ]),
       ...cfgGroup("rules", "\u{1F4E1} Broadcast & Community Rules", [
+              // 1.46.0
+              vui.part.row({
+                style: { alignItems: "center", gap: "6px", marginBottom: "8px", flexWrap: "wrap" },
+                content: [
+                  vui.part.text({ text: "Composure changes:", style: { fontSize: "0.8em", opacity: "0.8", margin: "0", flexGrow: "1" } }),
+                  ...(["normal", "slow", "very_slow", "off"] as MoodRate[]).map((r) => vui.part.button({
+                    text: r === "normal" ? "Normal" : r === "slow" ? "Slow" : r === "very_slow" ? "Very slow" : "Off",
+                    style: {
+                      padding: "3px 8px", height: "24px", margin: "0", fontSize: "0.75em",
+                      background: composureRate === r ? "rgba(145,70,255,0.42)" : "rgba(255,255,255,0.06)",
+                      border: composureRate === r ? "1px solid #a855f7" : "1px solid rgba(255,255,255,0.16)",
+                      borderRadius: "6px", color: "#fff"
+                    },
+                    callback: async () => { composureRate = r; if (modalHandle) await modalHandle.refresh(); }
+                  }))
+                ]
+              }),
+              ...(rosterInfo.adultContentEnabled ? [
+              vui.part.row({
+                style: { alignItems: "center", gap: "6px", marginBottom: "8px", flexWrap: "wrap" },
+                content: [
+                  vui.part.text({ text: "Arousal changes:", style: { fontSize: "0.8em", opacity: "0.8", margin: "0", flexGrow: "1" } }),
+                  ...(["normal", "slow", "very_slow", "off"] as MoodRate[]).map((r) => vui.part.button({
+                    text: r === "normal" ? "Normal" : r === "slow" ? "Slow" : r === "very_slow" ? "Very slow" : "Off",
+                    style: {
+                      padding: "3px 8px", height: "24px", margin: "0", fontSize: "0.75em",
+                      background: arousalRate === r ? "rgba(145,70,255,0.42)" : "rgba(255,255,255,0.06)",
+                      border: arousalRate === r ? "1px solid #a855f7" : "1px solid rgba(255,255,255,0.16)",
+                      borderRadius: "6px", color: "#fff"
+                    },
+                    callback: async () => { arousalRate = r; if (modalHandle) await modalHandle.refresh(); }
+                  }))
+                ]
+              })
+              ] : []),
               // 1.16.0
               vui.part.row({
                 style: { alignItems: "center", gap: "6px", marginBottom: "8px" },
@@ -11235,6 +11286,8 @@ async function openStreamrSettingsModal(drafts?: StreamrSettingsDrafts): Promise
               st.settings.defaultAspect = defAspect;
               // 1.44.1: With no answer from the host, the saved spiciness stays.
               if (!rosterInfo.failed) st.settings.defaultSpiciness = rosterInfo.adultContentEnabled ? defSpice : 1;
+              st.settings.composureRate = composureRate;
+              st.settings.arousalRate = arousalRate;
               st.settings.rigPlayerPollVote = rigPoll;
               st.settings.playerEndsStream = playerEnds;
               st.settings.useLorebookTags = useTags;
@@ -13181,7 +13234,7 @@ function prepareToyForBeat(s: ActiveStreamSession, allowed: boolean, o: { hosted
   const head = `[ TOY: ${TOY_LEVEL_NAMES[t.level]} (${t.level}/4), ${t.pattern} pattern, controlled by ${who} ]`;
   const body = o.hosted
     ? `${o.name} wears a remote toy, and its level shows on the stream overlay. ${t.controller === "vip" ? `Chat cheers on ${who}, who holds the remote.` : "Chat tips to push the level up."} ${o.name}'s reactions come only from HOST INPUT.`
-    : `${o.name} wears a remote toy, and its level shows on the stream overlay. ${o.name} reacts on camera (${TOY_TELLS[t.level]}) and tries to keep streaming. COMPOSURE_DELTA is minus.`;
+    : `${o.name} wears a remote toy, and its level shows on the stream overlay. ${o.name} reacts on camera (${TOY_TELLS[t.level]}) and tries to keep streaming.${showComposure() ? " COMPOSURE_DELTA is minus." : ""}`;
   return { running: true, level: t.level, pattern: t.pattern, who, directive: `${head}\n${body}`, note: notes.join(" ") };
 }
 
@@ -13199,7 +13252,7 @@ async function applyToyAfterBeat(cur: ActiveStreamSession, s: ActiveStreamSessio
   if (prep.running) {
     const m = cur.moodState;
     if (!hosted && m) {
-      m.composure = clampMood(m.composure - 3 * prep.level, m.composure);
+      m.composure = clampMood(m.composure + scaleMoodDelta(-3 * prep.level, _composureRate), m.composure);
       if (prep.level >= 3 && !m.flags.includes("flustered")) m.flags = [...m.flags, "flustered"];
       events = await applyArousalBump(cur, 2 + 2 * prep.level, `Toy: ${TOY_LEVEL_NAMES[prep.level]}`);
     }
@@ -13436,7 +13489,7 @@ function buildOffCamTeaseBlock(s: ActiveStreamSession, roomName: string, who: st
     `[ OFF-CAMERA DISTRACTION ]: ${roomName} is ${how} ${who} out of camera view${where}.`,
     `${who} must try to act normal for viewers while reacting physically (flustered, holding back).`,
     `CHAT reacts only to the ${avatarOnly ? "audible" : "visible or audible"} tells (${tells}) and never learns what ${roomName} does off camera.`,
-    "The room lines above happened off camera: chat did not see them. COMPOSURE_DELTA is minus this beat."
+    `The room lines above happened off camera: chat did not see them.${showComposure() ? " COMPOSURE_DELTA is minus this beat." : ""}`
   ].join(" ");
 }
 
@@ -13444,7 +13497,7 @@ function buildOffCamTeaseBlock(s: ActiveStreamSession, roomName: string, who: st
 async function applyOffCamTeaseAfterBeat(cur: ActiveStreamSession): Promise<StreamNeedrEvent[]> {
   const m = cur.moodState;
   if (!m) return [];
-  m.composure = clampMood(m.composure - TEASE_COMPOSURE_COST, m.composure);
+  m.composure = clampMood(m.composure + scaleMoodDelta(-TEASE_COMPOSURE_COST, _composureRate), m.composure);
   if (!m.flags.includes("flustered")) m.flags = [...m.flags, "flustered"];
   return applyArousalBump(cur, TEASE_AROUSAL_GAIN, "Off-camera tease");
 }
@@ -14569,6 +14622,31 @@ function clampMood(v: any, fallback: number): number {
   return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback;
 }
 
+function normalizeMoodRate(v: any): MoodRate {
+  return v === "slow" || v === "very_slow" || v === "off" ? v : "normal";
+}
+
+// 1.46.0: A change at the set rate. A slowed change that is not 0 stays at least 1, so it is not lost to rounding.
+function scaleMoodDelta(delta: number, rate: MoodRate): number {
+  const k = MOOD_RATE_FACTORS[rate];
+  return delta && k ? Math.sign(delta) * Math.max(1, Math.round(Math.abs(delta) * k)) : 0;
+}
+
+// 1.46.0: Whether the value is in use: in the prompt, on screen, in the image tags and for the other apps.
+function showComposure(): boolean {
+  return _composureRate !== "off";
+}
+
+// m.adult still gates the explicit flags, so "off" must not clear it.
+function showArousal(m: StreamMoodState): boolean {
+  return m.adult === true && _arousalRate !== "off";
+}
+
+// "68/35", "35", "68" or "" for the Mood button and the watch screen.
+function moodNumbers(m: StreamMoodState): string {
+  return [...(showArousal(m) ? [m.arousal] : []), ...(showComposure() ? [m.composure] : [])].join("/");
+}
+
 function normalizeMoodProp(raw: any): string {
   return stripMdDecor(String(raw || "")).replace(/[⦗⦘⟬⟭⟨⟩⦇⦈|]/g, "").replace(/^["'“]+|["'”]+$/g, "").replace(/\s+/g, " ").trim().slice(0, 60);
 }
@@ -14592,7 +14670,7 @@ function moodAdultAllowed(s: ActiveStreamSession, adultEnabled: boolean): boolea
 }
 
 function moodIsNeutral(m: StreamMoodState): boolean {
-  return (!m.adult || m.arousal < 25) && m.composure > 75 && !m.flags.length && !m.bodyProps.length;
+  return (!showArousal(m) || m.arousal < 25) && (!showComposure() || m.composure > 75) && !m.flags.length && !m.bodyProps.length;
 }
 
 // ── Needr bridge ──
@@ -14680,8 +14758,8 @@ async function prepareMoodForBeat(s: ActiveStreamSession, adultEnabled: boolean)
 function buildMoodBlock(m: StreamMoodState, name: string, hosted: boolean): string {
   if (hosted && moodIsNeutral(m)) return "";
   const parts = [
-    ...(m.adult ? [`Arousal: ${m.arousal}/100`] : []),
-    `Composure: ${m.composure}/100`,
+    ...(showArousal(m) ? [`Arousal: ${m.arousal}/100`] : []),
+    ...(showComposure() ? [`Composure: ${m.composure}/100`] : []),
     `Flags: ${m.flags.length ? m.flags.join(", ").replace(/_/g, " ") : "none"}`,
     `Visual props: ${m.bodyProps.length ? m.bodyProps.join(", ") : "none"}`
   ];
@@ -14700,8 +14778,8 @@ function moodFormatLines(m: StreamMoodState, name: string, hosted: boolean, spic
   if (hosted) return props;
   const flags = MOOD_FLAGS.filter((f) => (m.adult || f === "flustered") && (spiciness >= 4 || !MOOD_EXPLICIT_FLAGS.includes(f)));
   return [
-    `COMPOSURE_DELTA: <-${MOOD_MAX_STEP} to ${MOOD_MAX_STEP}, usually 0. Minus means more flustered>`,
-    ...(m.adult ? [`AROUSAL_DELTA: <-${MOOD_MAX_STEP} to ${MOOD_MAX_STEP}, usually 0>`] : []),
+    ...(showComposure() ? [`COMPOSURE_DELTA: <-${MOOD_MAX_STEP} to ${MOOD_MAX_STEP}, usually 0. Minus means more flustered>`] : []),
+    ...(showArousal(m) ? [`AROUSAL_DELTA: <-${MOOD_MAX_STEP} to ${MOOD_MAX_STEP}, usually 0>`] : []),
     `MOOD_FLAGS: <the flags that fit ${name} now, from ${flags.join(", ")}, or NONE>`,
     ...props
   ];
@@ -14745,10 +14823,10 @@ function applyMoodAfterBeat(cur: ActiveStreamSession, prepared: StreamMoodState,
   let arousalDelta = 0;
   let released = false;
   if (!hosted) {
-    if (out.composureDelta !== null) m.composure = clampMood(m.composure + out.composureDelta, m.composure);
+    if (out.composureDelta !== null) m.composure = clampMood(m.composure + scaleMoodDelta(out.composureDelta, _composureRate), m.composure);
     if (m.adult && out.arousalDelta !== null) {
       const a0 = m.arousal;
-      m.arousal = clampMood(a0 + out.arousalDelta, a0);
+      m.arousal = clampMood(a0 + scaleMoodDelta(out.arousalDelta, _arousalRate), a0);
       arousalDelta = m.arousal - a0;
     }
     if (out.flags !== null) {
@@ -14757,7 +14835,8 @@ function applyMoodAfterBeat(cur: ActiveStreamSession, prepared: StreamMoodState,
       m.flags = allowed;
     }
     // A release: the arousal falls, and the AI's own delta for this beat counts as part of it.
-    if (released) {
+    // 1.46.0: the fall is not slowed. With arousal off, nothing changes it.
+    if (released && _arousalRate !== "off") {
       m.arousal = Math.max(0, prepared.arousal - MOOD_RELEASE_DROP);
       arousalDelta = 0;
     }
@@ -14777,7 +14856,7 @@ function applyMoodAfterBeat(cur: ActiveStreamSession, prepared: StreamMoodState,
 // Sends the beat's changes to Needr (a contact whose arousal Needr seeded) and returns the events for the rewind.
 async function syncMoodToNeedr(cur: ActiveStreamSession, res: MoodBeatResult): Promise<StreamNeedrEvent[]> {
   const m = cur.moodState;
-  if (cur.isPlayerHost || !m || !m.needrSynced || !m.adult) return [];
+  if (cur.isPlayerHost || !m || !m.needrSynced || !showArousal(m)) return [];
   const events: StreamNeedrEvent[] = [];
   if (res.arousalDelta) events.push(await sendNeedrEvent(cur.streamerId, "arousal_delta", { delta: res.arousalDelta, why: "Livestream" }));
   if (res.released) {
@@ -14791,9 +14870,9 @@ async function syncMoodToNeedr(cur: ActiveStreamSession, res: MoodBeatResult): P
 // the mood. Returns the Needr events for the rewind.
 async function applyArousalBump(cur: ActiveStreamSession, bump: number, why: string): Promise<StreamNeedrEvent[]> {
   const m = cur.moodState;
-  if (!m || !m.adult || !bump) return [];
+  if (!m || !showArousal(m) || !bump) return [];
   const a0 = m.arousal;
-  m.arousal = clampMood(a0 + bump, a0);
+  m.arousal = clampMood(a0 + scaleMoodDelta(bump, _arousalRate), a0);
   const delta = m.arousal - a0;
   if (!delta || cur.isPlayerHost || !m.needrSynced) return [];
   return [await sendNeedrEvent(cur.streamerId, "arousal_delta", { delta, why })];
@@ -14832,12 +14911,13 @@ function noteStreamEndToNeedr(s: ActiveStreamSession): void {
 // The mood's image tags. Arousal tiers (adult only), composure, flags, and the body props (not on an avatar).
 function moodImageTags(m: StreamMoodState, withProps: boolean): string[] {
   const tags: string[] = [];
-  if (m.adult) {
+  if (showArousal(m)) {
     if (m.arousal >= 76) tags.push("heavy blush", "sweat", "messy hair", "trembling", "overwhelmed expression");
     else if (m.arousal >= 51) tags.push("blush", "light sweat", "tousled hair", "flustered expression");
     else if (m.arousal >= 25) tags.push("light blush", "parted lips");
   }
-  if (m.composure <= 25) tags.push("blush", "flustered expression", "nervous sweat");
+  if (!showComposure()) { /* no composure tags */ }
+  else if (m.composure <= 25) tags.push("blush", "flustered expression", "nervous sweat");
   else if (m.composure <= 50) tags.push("blush", "nervous");
   for (const f of m.flags) tags.push(...MOOD_FLAG_TAGS[f].split(", "));
   if (withProps) tags.push(...m.bodyProps);
@@ -14870,14 +14950,15 @@ function applyMoodToImagePrompt(prompt: string, m: StreamMoodState | null | unde
 function moodPushFields(s: ActiveStreamSession): { mood: { arousal?: number; composure: number; flags: string[] } | null } {
   const m = normalizeStreamMood(s.moodState);
   if (!m) return { mood: null };
-  return { mood: { ...(m.adult ? { arousal: m.arousal } : {}), composure: m.composure, flags: [...m.flags] } };
+  // 1.46.0: NAIPhone drops the whole mood without a composure, so "off" sends 100, which it does not mention.
+  return { mood: { ...(showArousal(m) ? { arousal: m.arousal } : {}), composure: showComposure() ? m.composure : 100, flags: [...m.flags] } };
 }
 
 // The Director's button: "🌡️ 68/35" (arousal/composure) or "🌡️ 35" (composure only), plus "· Needr".
 function moodButtonLabel(s: ActiveStreamSession): string {
   const m = normalizeStreamMood(s.moodState);
   if (!m) return "\u{1F321}\u{FE0F} Mood";
-  return `\u{1F321}\u{FE0F} ${m.adult ? `${m.arousal}/` : ""}${m.composure}${m.needrSynced ? " \u00b7 Needr" : ""}`;
+  return `\u{1F321}\u{FE0F} ${moodNumbers(m) || "Mood"}${m.needrSynced ? " \u00b7 Needr" : ""}`;
 }
 
 // 🌡️ Mood: the Director's (and the host dock's) editor for the mood and the body props.
@@ -14906,16 +14987,18 @@ async function openStreamMoodModal(): Promise<void> {
           : `${shown}'s state carries from moment to moment. The AI changes it, and you can set it here.`,
         style: small
       }),
-      ...(m0.needrSynced ? [vui.part.text({ text: "\u{1F321}\u{FE0F} Needr: the arousal comes from Needr, and changes go back to it.", style: { ...small, color: "#fca5a5" } })] : []),
+      ...(m0.needrSynced && _arousalRate !== "off" ? [vui.part.text({ text: "\u{1F321}\u{FE0F} Needr: the arousal comes from Needr, and changes go back to it.", style: { ...small, color: "#fca5a5" } })] : []),
       vui.part.row({
         style: { gap: "6px", margin: "0 0 6px", alignItems: "center" },
         content: [
-          ...(adult ? [
+          ...(adult && _arousalRate !== "off" ? [
             vui.part.text({ text: "Arousal", style: { fontSize: "0.74em", margin: "0" } }),
             vui.part.textInput({ fieldKey: "mood_arousal", initialValue: arousal, style: { width: "52px", height: "26px", margin: "0", fontSize: "0.78em" }, onChange: (v) => { arousal = v; } })
           ] : []),
-          vui.part.text({ text: "Composure", style: { fontSize: "0.74em", margin: "0" } }),
-          vui.part.textInput({ fieldKey: "mood_composure", initialValue: composure, style: { width: "52px", height: "26px", margin: "0", fontSize: "0.78em" }, onChange: (v) => { composure = v; } })
+          ...(showComposure() ? [
+            vui.part.text({ text: "Composure", style: { fontSize: "0.74em", margin: "0" } }),
+            vui.part.textInput({ fieldKey: "mood_composure", initialValue: composure, style: { width: "52px", height: "26px", margin: "0", fontSize: "0.78em" }, onChange: (v) => { composure = v; } })
+          ] : [])
         ]
       }),
       vui.part.row({
@@ -17698,7 +17781,7 @@ function buildStageHud(stream: ActiveStreamSession, ctx: { hexActive: boolean; h
     pills.push(hudPill(`\u{1F52E} Hex${ctx.hexLeft !== null ? ` (${ctx.hexLeft})` : ""}`, "#e9d5ff", async () => { await openStreamerHexEditor(stream.streamerId); }, true));
   }
   const m = normalizeStreamMood(stream.moodState);
-  if (m) pills.push(hudPill(`\u{1F321}\u{FE0F} ${m.adult ? `${m.arousal}/` : ""}${m.composure}`, "#fecdd3", async () => { await openStreamMoodModal(); }));
+  if (m) pills.push(hudPill(`\u{1F321}\u{FE0F} ${moodNumbers(m) || "Mood"}`, "#fecdd3", async () => { await openStreamMoodModal(); }));
   const t = normalizeToy(stream.activeToy);
   if (t.active) {
     const mine = !host && t.controller === "player";
@@ -22058,7 +22141,7 @@ extClient.onBackgroundTick(async (probFactor) => {
     await syncStreamrManifestConfig();
     extClient.init();
     await extClient.discoverHost();
-    api.v1.log("NAIPhone External App: Streamr v1.45.1 booted.");
+    api.v1.log("NAIPhone External App: Streamr v1.46.0 booted.");
   } catch (err) {
     api.v1.error(`[Streamr] boot failed: ${formatExtClientError(err)}`);
   }

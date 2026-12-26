@@ -55,7 +55,7 @@ async function openCharacterPage(lorebookId: string): Promise<void> {
 
     const sum: Record<string, string> = {
         identity: join([c.gender || "", loreName ? `lorebook: ${loreName}` : "no lorebook linked", sheetHasContent(sheet) ? "sheet filled in" : ""]),
-        looks: join([String(c.fullName || "").trim() ? "tags set" : "no tags", ref && ref.image ? "reference photo" : "", sheet?.dailyOutfit ? "daily outfit" : "", c.soloPhotos ? "photos of just them" : "", props.length ? `${props.length} prop${props.length === 1 ? "" : "s"}` : ""]),
+        looks: join([String(c.fullName || "").trim() ? "tags set" : "no tags", ref && ref.image ? "reference photo" : "", sheet?.dailyOutfit ? "daily outfit" : "", photoFocusOf(c) ? `photos: ${(await photoFocusLabel(c.lorebookId)).toLowerCase()}` : "", props.length ? `${props.length} prop${props.length === 1 ? "" : "s"}` : ""]),
         texting: join([verbLabel, c.enableVoice ? "voice only" : "", textRulesActive(rules) ? "texting rules on" : ""]) || "defaults",
         roleplay: roleplayOn(c) ? join(["on", c.narrateActions ? "actions as blurbs" : "", `snapshots through ${pov === "me" ? meName : name}'s eyes`]) : "off",
         now: join([hexIsActive(hx) ? `hexed: ${await hexReadoutFor(lorebookId, hx)}` : "", conds.length ? conds.map(x => x.name.split(":")[0]).join(", ") : "", isToday ? `wearing ${today.tags}` : ""]) || "nothing special",
@@ -89,10 +89,9 @@ async function openCharacterPage(lorebookId: string): Promise<void> {
             api.v1.ui.part.row({ style: { gap: "6px", padding: "0 0 0 12px", flexWrap: "wrap" }, content: [
                 sub("Appearance and clothing \u203a", () => go(() => openCharacterSheetModal(lorebookId, name, back, "looks"))),
                 sub("Reference photos \u203a", () => go(() => openPreciseReferenceModal(lorebookId, back))),
-                sub(c.soloPhotos ? "Photos: just them" : "Photos: anyone", async () => {
-                    const s2 = await getChatState(); const c2 = s2.contacts.find(x => x.lorebookId === lorebookId);
-                    if (c2) { c2.soloPhotos = !c2.soloPhotos; await saveChatState(s2); }
-                    await go(back);
+                // 9.1.13: who photos in your chat with them show (images/photo-focus.ts).
+                sub(`Photos: ${(await photoFocusLabel(lorebookId)).replace(/^Just /, "just ").replace(/^Anyone/, "anyone")}`, async () => {
+                    await openPhotoFocusPicker(lorebookId, async () => { await go(back); });
                 }),
             ] }),
             row("\u{1F4AC}", "Texting", sum.texting, () => go(() => openCharacterSection(lorebookId, "texting"))),

@@ -32,7 +32,7 @@
       "id": "streamr",
       "name": "Streamr",
       "emoji": "📺",
-      "version": "1.45.1",
+      "version": "1.46.0",
       "file": "apps/streamr/NAIPhone-ExtApp-Streamr.naiscript",
       "lorebookDoc": "apps/streamr/streamr_lorebook_data_format.md",
       "about": "Livestreams: watch characters broadcast live with webcam pictures and a chat you can join."
