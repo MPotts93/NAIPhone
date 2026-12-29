@@ -1223,7 +1223,7 @@ async function generateChatReply(contactId: string, userMessage: string | null, 
                     // 9.1.12: not on a call. Nobody sees the other end.
                     if (!replyAsPersona && !_call) {
                         const _actOnly = _actOnlyFor === contactId;
-                        const _guess = _actOnly || contactId === LOCATION_CHAT_ID || (_spC.narrateActions === true && roleplayOn(_spC));
+                        const _guess = _actOnly || contactId === LOCATION_CHAT_ID || (contact.isGroup && _inPersonTx) || (_spC.narrateActions === true && roleplayOn(_spC));
                         const _xb = extractReplyBlurb(finalText, [String(_spC.displayName || ""), String(_spC.fullName || "").split(",")[0]], _guess);
                         if (_xb) { finalText = _xb.text; _replyBlurbVar = { text: _xb.blurb, before: _xb.before, source: String(_spC.displayName || "Narration") }; }
                         // 9.0.1: with Act, whatever text is left is part of the action too

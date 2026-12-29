@@ -3,6 +3,7 @@
 Newest first. Backend, API, storage, repo and tooling changes that players don't see. Player-facing changes go in [CHANGELOG.md](CHANGELOG.md) and the in-script `updateNote`.
 
 ## 9.1.13
+- Group roleplay: `isGroupRoleplay(contact)` in messenger/calls.ts (group, not the Location Chat, `allowRoleplay === true` set by hand in editGroupModal; location apps do not turn it on). The group thread's scene card drives the channel: `getChatChannel` returns "in_person" when `together`. `setGroupSceneMode` in roleplay/scene-card.ts sets the card and inserts the together/separate blurb. In person, generation-context treats the group like the Location Chat (`_isLocChat`), adds a Live Location line from the card, and reply-notes/reply-generation use the blurb (narration) handling. conversation-view shows the scene button and a scene strip for these groups.
 
 ### Photo focus per chat
 - `ChatContact.photoFocus` on the chat's contact: "" anyone, "sender", or a lorebook id (a member or you). `src/images/photo-focus.ts`: `photoFocusOf` (an unset value with `soloPhotos: true` counts as "sender"), `photoFocusContact`, `photoFocusChoices`, `setPhotoFocus` (also keeps `soloPhotos` in step for older readers), `openPhotoFocusPicker`.

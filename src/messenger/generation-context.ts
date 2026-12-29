@@ -133,6 +133,12 @@ async function sceneForReply(contactId: string): Promise<{ card: SceneCard | nul
                 : await syncSceneCardFromLocation(threadId, contactId, state.currentPersonaId);
             inPerson = sceneCardIsInPerson(contact, card);
         } catch {}
+    } else if (contact && isGroupRoleplay(contact)) {
+        // 9.1.13: group roleplay. Its card is set by hand, never by a location app.
+        try {
+            card = await getSceneCard(getThreadId(state.currentPersonaId, contactId, true));
+            inPerson = sceneCardIsInPerson(contact, card);
+        } catch {}
     }
     return { card, inPerson };
 }
@@ -174,7 +180,9 @@ async function buildChatGenerationContext(contactId: string, forceDisableCoT: bo
     // 9.1.10: the Location Chat is speech out loud. Its prompt loses the sentences about emoticons
     // (the placeholder goes first, so its sentence is not lost with it), and the *sighs* line:
     // actions there go in their own bubble.
-    const _isLocChat = contactId === LOCATION_CHAT_ID;
+    // 9.1.13: a group roleplay in person is written the same way (speech out
+    // loud, actions in their own bubble), with its members and its scene card.
+    const _isLocChat = contactId === LOCATION_CHAT_ID || (!!contact.isGroup && _sceneInPerson && !_call);
     const _noEmojiForPersona = _emojiFreq === 0;
     const replyAsPersona = options?.replyAsPersona === true;
     const _actOnly = _actOnlyFor === contactId && !contact.isGroup && !replyAsPersona && !_call && roleplayOn(contact);
@@ -1176,6 +1184,12 @@ async function buildChatGenerationContext(contactId: string, forceDisableCoT: bo
 
     // 4.2b Live Location & Presence
     if (_togetherLine) _locationLines.push(`- ${_togetherLine}`);
+    if (contactId !== LOCATION_CHAT_ID && contact.isGroup && _sceneInPerson && _scCard) {
+        // 9.1.13: group roleplay in person.
+        const _gp = _scCard.place.trim(), _gw = _scCard.present.trim(), _ga = _scCard.also.trim();
+        _locationLines.push(`- Everyone in this chat is together in person with ${currentPersonaName}${_gp ? ` at ${_gp}` : ""} right now. They speak out loud and can see each other.`
+            + (_gw ? ` Present: ${_gw}.` : "") + (_ga ? ` Also true: ${_ga}.` : ""));
+    }
     if (contactId === LOCATION_CHAT_ID) {
         const _lp = await locationChatPlace();
         _locationLines.push(`- Everyone in this chat is together in person with ${currentPersonaName}${_lp.name ? ` at ${_lp.name}` : ""} right now. They speak out loud and can see each other. A \`[ ... left ]\` line means that person walked away and is no longer here.`);

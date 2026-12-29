@@ -2364,9 +2364,11 @@ async function getConversationView(contactId: string, isTyping: boolean): Promis
     // chat's scene card by hand, so the location app cannot flip it back, and
     // posts a line in the chat so the switch is visible (to the model too).
     const _canScene = !contact.isGroup && !isEavesdropThread(contact) && contactId !== LOCATION_CHAT_ID;
+    // 9.1.13: group chats get the scene button too (no call button).
+    const _canGroupScene = !!contact.isGroup && contactId !== LOCATION_CHAT_ID && !isEavesdropThread(contact);
     let _sceneInPerson = false;
-    if (_canScene) { try { const _sc = await getSceneCard(threadId); _sceneInPerson = roleplayOn(contact) && _sc.together === true; } catch { } }
-    const _sceneBtn: UIPart[] = _canScene ? [api.v1.ui.part.button({
+    if (_canScene || _canGroupScene) { try { const _sc = await getSceneCard(threadId); _sceneInPerson = roleplayOn(contact) && _sc.together === true; } catch { } }
+    const _sceneBtn: UIPart[] = _canScene || _canGroupScene ? [api.v1.ui.part.button({
         iconId: _sceneInPerson ? "users" : "message-square", text: "",
         style: { ...gridBtnStyle, color: _sceneInPerson ? "#f59e0b" : "inherit" },
         callback: async () => {
@@ -2892,6 +2894,23 @@ async function getConversationView(contactId: string, isTyping: boolean): Promis
             style: { width: "100%", margin: "2px 0 0", padding: "3px 8px", fontSize: "0.72em", textAlign: "left", background: "rgba(96,112,160,0.16)", border: "1px solid rgba(96,112,160,0.35)", borderRadius: "8px",
                 opacity: _bits.length ? "0.95" : "0.55", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block", minHeight: "0", lineHeight: "1.5" },
             callback: async () => { await openSceneCardModal(contactId, _stid); }
+        });
+    } else if (isGroupRoleplay(contact) && !isEavesdropThread(contact)) {
+        // 9.1.13: group roleplay: its card, set by hand.
+        const _gtid = getThreadId(state.currentPersonaId, contactId, true);
+        const _gc = await getSceneCard(_gtid);
+        const _gb = [
+            _gc.together === true ? "\u{1F91D}" : "\u{1F4F1}",
+            _gc.place.trim() ? "\u{1F4CD} " + _gc.place.trim() : "",
+            _gc.present.trim() ? "\u{1F465} " + _gc.present.trim() : "",
+            _gc.also.trim() ? "\u2022 " + _gc.also.trim() : ""
+        ].filter(Boolean);
+        _sceneStrip = api.v1.ui.part.button({
+            id: "chat-sim-scene-strip",
+            text: _gb.length > 1 ? _gb.join("   ") : (_gc.together === true ? "\u{1F91D} Together: tap to set where you are" : "\u{1F4F1} Texting: tap the scene button to meet up"),
+            style: { width: "100%", margin: "2px 0 0", padding: "3px 8px", fontSize: "0.72em", textAlign: "left", background: "rgba(96,112,160,0.16)", border: "1px solid rgba(96,112,160,0.35)",
+                opacity: _gb.length > 1 ? "0.95" : "0.55", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", display: "block", minHeight: "0", lineHeight: "1.5" },
+            callback: async () => { await openSceneCardModal(contactId, _gtid); }
         });
     } else if (contactId === LOCATION_CHAT_ID) {
         // 9.1.7: a live stream in the room shows as a pill that opens the stream app.

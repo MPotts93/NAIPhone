@@ -120,8 +120,8 @@ async function replyNotesFor(o: ReplyNotesInput): Promise<ReplyNotesResult> {
     const _spoken = _inPersonTx || !!_call;
     // 9.1.12: "Act": the reply is one action and no words, so the rules for words stay out.
     const _actOnly = _actOnlyFor === contactId && !contact.isGroup && !replyAsPersona && !_call && roleplayOn(contact);
-    // Non-Location-Chat groups are always remote/apart texting.
-    let _apart = (!contact.isGroup && !o.ctx.sameSpot && !roleplayOn(contact)) || (contact.isGroup && contactId !== LOCATION_CHAT_ID);
+    // Groups text from apart, except the Location Chat and (9.1.13) a group roleplay in person.
+    let _apart = (!contact.isGroup && !o.ctx.sameSpot && !roleplayOn(contact)) || (contact.isGroup && contactId !== LOCATION_CHAT_ID && !_inPersonTx);
     const _opts: string[] = [];   // 9.1.12: the items of the OPTIONAL LINES list
 
     // Xialong writes to the end of its budget unless told what a reply is.
@@ -214,7 +214,7 @@ async function replyNotesFor(o: ReplyNotesInput): Promise<ReplyNotesResult> {
             }
             if (_actOnly) {
                 // ACTION ONLY in Turn Override says what to write.
-            } else if ((contactId === LOCATION_CHAT_ID || (_w.narrateActions === true && roleplayOn(_w))) && !replyAsPersona) {
+            } else if ((contactId === LOCATION_CHAT_ID || (contact.isGroup && _inPersonTx) || (_w.narrateActions === true && roleplayOn(_w))) && !replyAsPersona) {
                 _push(_narrationParts, blurbInstruction(String(_w.displayName || "They"), _inPersonTx, _apart));
             } else if (!replyAsPersona) {
                 _push(_narrationParts, `Lines marked Narration describe what happens in the story. Do not write such lines yourself: reply only ${_inPersonTx ? `with ${_w.displayName}'s own words` : `as ${_w.displayName}'s own messages`}.`);
