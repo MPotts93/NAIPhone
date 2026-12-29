@@ -3,6 +3,7 @@
 Newest first. Backend, API, storage, repo and tooling changes that players don't see. Player-facing changes go in [CHANGELOG.md](CHANGELOG.md) and the in-script `updateNote`.
 
 ## 9.1.13
+- Clothing per chat: outfits/chat-wardrobe.ts. `ChatContact.wardrobe` ({ personId: text }, saved as a json contact field) on the chat's contact. `chatWardrobePick(chatId, personId)` gives set / scene / null (automatic). upsertImgRequest checks it before the Cast and Hook A (blank leaves the caption's clothes); `chatOutfitFor` replaces outfitFor in the reply prompt's Current Outfits, the two-step photo prompt and snapshots; snapshots also drop the memo's clothes when the chat has a pick.
 
 ### Photo focus per chat
 - `ChatContact.photoFocus` on the chat's contact: "" anyone, "sender", or a lorebook id (a member or you). `src/images/photo-focus.ts`: `photoFocusOf` (an unset value with `soloPhotos: true` counts as "sender"), `photoFocusContact`, `photoFocusChoices`, `setPhotoFocus` (also keeps `soloPhotos` in step for older readers), `openPhotoFocusPicker`.

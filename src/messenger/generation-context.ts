@@ -1194,7 +1194,7 @@ async function buildChatGenerationContext(contactId: string, forceDisableCoT: bo
             const _c = state.contacts.find(x => x.lorebookId === _id);
             const _nm = String(_c?.displayName || "").trim();
             if (!_nm) continue;
-            const _w = await outfitFor(_id, _nm, _castW[_nm.toLowerCase()], "messenger", _intimateOk.has(_id));
+            const _w = await chatOutfitFor(contactId, _id, _nm, _castW[_nm.toLowerCase()], "messenger", _intimateOk.has(_id));
             if (_w && !_cardClothes) _bits.push(`${_nm} is wearing ${_w}`);
         }
         if (_bits.length) _s4Outfits = `## Current Outfits\n${_bits.join("; ")}.`;

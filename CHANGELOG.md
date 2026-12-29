@@ -3,6 +3,7 @@
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
 ## 9.1.13
+- New: Chat menu › 👕 Clothing. Write what each person (you too) wears in this chat's photos, swap two people's outfits with one tap, or leave someone blank and each photo dresses them to fit the scene. It beats the Camera Cast, outfit apps, the daily outfit and the last snapshot's clothes in that chat. "Back to automatic" returns to how it was.
 - New: Choose who photos in a chat show: anyone, just them, just you, or (in a group) just one member or whoever sends it. Chat menu › 📷 Photos show, the character page, or the 👥 / 👤 button at the top of the chat (tap to step through). "Photos: just them" from before carries over.
 
 ## 9.1.12
