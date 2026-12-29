@@ -123,7 +123,7 @@ async function writePhotoTags(ask: string, senderId: string, msgText: string, co
                 knownPeopleNames.push(nm);
                 const castE = _castAll[nm.toLowerCase()];
                 try {
-                    const o = await outfitFor(id, nm, castE, "messenger", true);
+                    const o = await chatOutfitFor(contactId, id, nm, castE, "messenger", true);
                     if (o) {
                         const cov = validateOutfitSlotCoverage(o);
                         if (cov.valid || cov.isUndressed) hookOutfitNames.push(nm);

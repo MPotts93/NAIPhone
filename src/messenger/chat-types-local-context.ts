@@ -80,6 +80,7 @@ type ChatContact = {
     textRules?: TextRules;   // 8.53.0: hard texting rules, enforced after generation
     soloPhotos?: boolean;
     // 9.1.13: who photos in this chat show (photo-focus.ts): "" anyone, "sender", or a lorebook id. Takes over from soloPhotos.
+    wardrobe?: Record<string, string>;   // 9.1.13: Clothing in this chat (outfits/chat-wardrobe.ts)
     photoFocus?: string;    // 8.54.0: photos they send show only them (no one to blend with)
     narrateActions?: boolean; // 8.56.0: in-person actions come out as narration blurbs
     // Supersedes the global Style Prompt for this contact's images. V5 weights

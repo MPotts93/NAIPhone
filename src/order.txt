@@ -54,6 +54,7 @@ outfits/hook-a-effective-outfit.ts
 outfits/hook-a-remove-item-relay.ts
 outfits/hook-a-closet-commands.ts
 outfits/story-outfit-sync.ts
+outfits/chat-wardrobe.ts
 location/hook-d-providers.ts
 location/location-chat.ts
 location/stream-bus.ts

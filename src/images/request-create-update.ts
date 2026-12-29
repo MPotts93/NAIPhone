@@ -331,8 +331,10 @@ async function upsertImgRequest(
                 const _charLabelForOutfit = _charContact ? String(_charContact.displayName || _namePart) : _namePart;
                 const _allowIntimateOutfit = reqCategory === "lustron" || reqCategory === "messenger";
                 const _outfitAppId = effectiveAppId;
-                const _manualCastOutfit = (_castE && (_castE.outfit || "").trim()) || "";
-                const _resolvedOutfit = _charIdForOutfit && !_manualCastOutfit
+                // 9.1.13: this chat's Clothing comes first. Blank there means the caption's own clothes (the scene).
+                const _chatPick = await chatWardrobePick(chatContactId, _charIdForOutfit);
+                const _manualCastOutfit = _chatPick ? (_chatPick.mode === "set" ? _chatPick.outfit : "") : ((_castE && (_castE.outfit || "").trim()) || "");
+                const _resolvedOutfit = _charIdForOutfit && !_manualCastOutfit && !_chatPick
                     ? await resolveEffectiveOutfit(_charIdForOutfit, {
                         appId: _outfitAppId,
                         allowIntimate: _allowIntimateOutfit,
@@ -361,7 +363,7 @@ async function upsertImgRequest(
                         charPromptFinal = _o.prompt;
                         _charNeg = _o.negative;
                     }
-                } else {
+                } else if (!_chatPick) {
                     const _wear = await outfitFor(_charIdForOutfit, _charLabelForOutfit, _castE, _outfitAppId);
                     if (_wear) {
                         const _o = applyCastOutfit(charPromptFinal, _charNeg || "", _wear);

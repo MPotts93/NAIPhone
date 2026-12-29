@@ -368,6 +368,11 @@ async function openContactContextMenuModal(contactId: string, isTyping = false):
                             try { thoughtModalHandle?.close(); } catch {}
                             await openPhotoFocusPicker(contactId);
                         })]),
+                        // 9.1.13: what everyone wears in this chat's photos (outfits/chat-wardrobe.ts).
+                        _tcRow("\u{1F455}", "Clothing", await chatWardrobeLabel(contactId), async () => {
+                            try { thoughtModalHandle?.close(); } catch {}
+                            await openChatWardrobe(contactId);
+                        }),
                         // 9.1.10: end the conversation (messenger/leaving.ts).
                         ...(contact.isGroup || contactId === LOCATION_CHAT_ID ? [] : [_tcRow("\u{1F6AA}", "End the conversation", "you leave the chat; pick it up later after a time skip", async () => {
                             try { thoughtModalHandle?.close(); } catch {}

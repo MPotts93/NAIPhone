@@ -214,8 +214,11 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
         let _castWear = "";
         try {
             const _castAll = (await getCastEverywhere()) ? await getCameraCast() : {};
-            _castWear = await outfitFor(subject.lorebookId, subjectName, _castAll[subjectName.toLowerCase()], "messenger");
+            _castWear = await chatOutfitFor(contactId, subject.lorebookId, subjectName, _castAll[subjectName.toLowerCase()], "messenger");
         } catch {}
+        // 9.1.13: this chat's Clothing beats the last snapshot's clothes. Blank there: dress for the scene.
+        const _chatPick = await chatWardrobePick(contactId, subject.lorebookId);
+        if (_chatPick && _memo) _memo = { ..._memo, clothes: "" };
         // What they are wearing going in: the last snapshot's clothes in this chat,
         // else a set outfit (Cast / daily), else nothing fixed (only a style).
         const _baseClothes = (_memo?.clothes || _castWear || "").trim();
@@ -226,6 +229,7 @@ async function takeSnapshot(contactId: string, atMsgId?: string): Promise<void> 
             _when ? `Time of the moment: ${_when}.` : "",
             _memo?.place ? ((_cardApplies || !!_providerSnapPlace) ? `They are at: ${_providerSnapPlace || _memo.place}. Write PLACE as image tags for that place, or SAME.` : `The last snapshot in this chat was taken at: ${_memo.place}. They are still there unless the story says they moved.`) : "",
             _baseClothes ? `${subjectName} is wearing: ${_baseClothes}. This stays the same unless the story says something came off, was changed or got ruined.`
+                : _chatPick ? `${subjectName} has no fixed outfit. Pick clothes that fit this moment and place (with colours), going by the story first${_style ? `, then their usual style: ${_style}` : ""}.`
                 : _style ? `${subjectName} has no fixed outfit yet. Their usual style: ${_style}. Pick one outfit in that style (with colours) unless the story says what they wear.` : "",
             _looks ? `${subjectName}'s looks: ${_looks}.` : "",
         ].filter(Boolean).join("\n");
