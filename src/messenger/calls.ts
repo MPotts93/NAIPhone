@@ -48,9 +48,17 @@ function readCall(history: ChatMessage[], contactId: string): CallState | null {
 
 // Rule 3 of the spec: the scene card says "together". A chat with local context sets its own scene,
 // so only a card that the player set by hand counts there (generation-context.ts does the same).
+// 9.1.13: a group chat with roleplay on is in person when its card says so
+// (the scene button in its top bar). No location app moves a group's card.
 function sceneCardIsInPerson(contact: ChatContact, card: SceneCard): boolean {
-    if (contact.isGroup || !roleplayOn(contact) || card.together !== true) return false;
+    if (!roleplayOn(contact) || card.together !== true) return false;
+    if (contact.isGroup) return contact.lorebookId !== LOCATION_CHAT_ID;
     return !getContactLocalContext(contact) || card.auto === false;
+}
+// 9.1.13: a group chat that can roleplay (not the Location Chat, which always does).
+function isGroupRoleplay(contact: ChatContact | null | undefined): boolean {
+    // Only when switched on for the group: a location app turning roleplay on by itself is for one-to-one chats.
+    return !!contact && !!contact.isGroup && contact.lorebookId !== LOCATION_CHAT_ID && contact.allowRoleplay === true;
 }
 
 // history = the messages that the model sees for a Redo or a Swipe (replyHistoryView). If they end in an
@@ -59,7 +67,8 @@ async function getChatChannel(contactId: string, threadId: string, history?: Cha
     if (contactId === LOCATION_CHAT_ID) return "in_person";
     const state = await getChatState();
     const contact = state.contacts.find(c => c.lorebookId === contactId);
-    if (!contact || contact.isGroup) return "text";
+    if (!contact) return "text";
+    if (contact.isGroup) return threadId && isGroupRoleplay(contact) && sceneCardIsInPerson(contact, await getSceneCard(threadId)) ? "in_person" : "text";
     if (history && readCall(history, contactId)) return "call";
     if (threadId && sceneCardIsInPerson(contact, await getSceneCard(threadId))) return "in_person";
     return readCall(history || state.threads[threadId] || [], contactId) ? "call" : "text";

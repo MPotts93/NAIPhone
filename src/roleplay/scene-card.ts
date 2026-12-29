@@ -301,10 +301,35 @@ function extractModeMarker(text: string): { text: string; inPerson: boolean | nu
 // the card follows the app again at its next move, and the app hears about it
 // (naiphone:scene:switched) and moves the character. Before, the card kept the place the
 // character came from, and never followed the app again.
+// 9.1.13: group roleplay. The group's card is set by hand (no location app);
+// going in person turns roleplay on, and a line says who is together.
+async function setGroupSceneMode(g: ChatContact, inPerson: boolean, meId: string): Promise<void> {
+    const s = await getChatState();
+    const c = s.contacts.find(x => x.lorebookId === g.lorebookId);
+    if (!c) return;
+    if (inPerson && !roleplayOn(c)) { c.allowRoleplay = true; await saveChatState(s); }
+    const tid = getThreadId(meId, c.lorebookId, true);
+    const card = await getSceneCard(tid);
+    const me = await resolveDisplayName(meId);
+    const names: string[] = [];
+    for (const id of c.memberIds || []) if (id && id !== meId && id !== SYSTEM_ID) names.push(await resolveDisplayName(id));
+    card.auto = false;
+    card.together = inPerson;
+    if (inPerson && !card.present.trim()) card.present = [me, ...names].join(", ").slice(0, 300);
+    await saveSceneCard(tid, card);
+    const who = names.length > 2 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names.join(" and ");
+    await insertBlurbMessage(c.lorebookId, inPerson
+        ? `${me}, ${who} are together now, in person.${card.place.trim() ? ` (${card.place.trim()})` : ""}`
+        : `Everyone goes their separate ways. Back to texting in ${c.displayName}.`,
+        inPerson ? "Scene" : "Texting", false, false, false, "", "", tid);
+    api.v1.ui.toast(inPerson ? `In person with ${c.displayName}` : `Texting in ${c.displayName}`, { type: "info" });
+}
+
 async function setChatSceneMode(contactId: string, inPerson: boolean, byCharacter?: { placeGiven: boolean; presentGiven: boolean }, personaId = ""): Promise<void> {
     const s = await getChatState();
     const c = s.contacts.find(x => x.lorebookId === contactId);
-    if (!c || c.isGroup) return;
+    if (!c || c.lorebookId === LOCATION_CHAT_ID) return;
+    if (c.isGroup) { await setGroupSceneMode(c, inPerson, personaId || s.currentPersonaId); return; }   // 9.1.13
     const meId = personaId || s.currentPersonaId;   // 9.1.11: the persona who got the reply
     const tid = getThreadId(meId, contactId, false);
     if (inPerson && !roleplayOn(c)) {

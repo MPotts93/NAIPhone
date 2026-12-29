@@ -3,6 +3,7 @@
 Newest first. The same notes show in the phone after an update. These are for players: new features, changes and fixes. Backend, API and repo changes are in [DEV_CHANGELOG.md](DEV_CHANGELOG.md).
 
 ## 9.1.13
+- New: Group roleplay. Edit a group and tick "Roleplay" to let the group meet up in person. Tap the scene button at the top of the group chat to go in person (everyone is together, with narration between the lines) or back to texting. Tap the scene card under the header to set the place and who is there.
 - New: Choose who photos in a chat show: anyone, just them, just you, or (in a group) just one member or whoever sends it. Chat menu › 📷 Photos show, the character page, or the 👥 / 👤 button at the top of the chat (tap to step through). "Photos: just them" from before carries over.
 
 ## 9.1.12

@@ -128,7 +128,7 @@ async function doContext(state: ChatStorage, threadId: string, contactId: string
     const me = await about(personaId, 1500);
     if (me) people.push(`[ ABOUT ${personaName}, WHO ACTS ]\n${me}`);
     for (const id of others) people.push(`[ OTHER CHARACTER IN THIS CHAT: ${nameOf(id)} ]\n${await about(id, room)}`.trim());
-    const card = contact?.isGroup ? emptySceneCard() : await getSceneCard(threadId);
+    const card = contact?.isGroup && !isGroupRoleplay(contact) ? emptySceneCard() : await getSceneCard(threadId);   // 9.1.13: group roleplay has a card
     const place = contactId === LOCATION_CHAT_ID ? scenePlaceText(await resolveEffectiveLocation(personaId, { appId: "messenger", allowLiveQuery: false })) : card.place.trim();
     const _onCall = !contact?.isGroup && await getChatChannel(contactId, threadId) === "call";   // 9.1.12
     const together = _onCall ? "They are on a voice call: they hear each other, but do not see each other." : contactId === LOCATION_CHAT_ID || card.together === true ? "They are all together in person." : card.together === false ? "They are in different places and only text each other." : "";

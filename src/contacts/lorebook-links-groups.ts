@@ -355,6 +355,8 @@ async function createGroupModal() {
 // Opens the Group Settings modal: rename group, manage members, upload/generate group avatar.
 // Inserts auto-generated system messages for added/removed members.
 async function editGroupModal(group: ChatContact, keepSelected?: string[]) {
+    // 9.1.13: group roleplay (messenger/calls.ts isGroupRoleplay).
+    let newGroupRoleplay = group.allowRoleplay === true;
     const state = await getChatState();
     const initialMemberIds = [...(group.memberIds || [])];  // snapshot at open time
     // 9.1.11: a deleted contact shows only while it is a member, so the player can take it out.
@@ -429,6 +431,12 @@ async function editGroupModal(group: ChatContact, keepSelected?: string[]) {
                 initialValue: newGroupName,
                 onChange: (val) => newGroupName = val,
                 style: { margin: "0 0 6px" }
+            }),
+            api.v1.ui.part.checkboxInput({
+                label: "Roleplay: the group can meet up in person (scene button at the top of the chat)",
+                initialValue: newGroupRoleplay,
+                onChange: (val) => { newGroupRoleplay = !!val; },
+                style: { margin: "0 0 6px", fontSize: "0.85em" }
             }),
             api.v1.ui.part.text({ text: "Manage Members", style: { marginTop: "0", marginBottom: "5px" } }),
             api.v1.ui.part.column({
@@ -515,6 +523,7 @@ async function editGroupModal(group: ChatContact, keepSelected?: string[]) {
                                 const chatName = newGroupName.trim();
                                 const prevDisplayName = targetGroup.displayName;
                                 targetGroup.memberIds = [...selectedIds];
+                                targetGroup.allowRoleplay = newGroupRoleplay;   // 9.1.13
                                 syncGroupMemberOfflineStates(targetGroup);
                                 targetGroup.displayName = chatName;
                                 patchGroupSystemLogNames(latestState, group.lorebookId, prevDisplayName, chatName);
